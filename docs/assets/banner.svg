@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title desc">
+  <title id="title">Antardrishti</title>
+  <desc id="desc">Look inside the binary. Understand the logic. Local reverse engineering for humans and AI agents.</desc>
+  <rect width="1280" height="400" fill="#101D26"/>
+  <path d="M0 352H1280" stroke="#273D46"/>
+  <g fill="none" stroke="#45616A" stroke-width="2">
+    <path d="M935 90L1070 165L1205 90M935 165L1070 240L1205 165M935 240L1070 315L1205 240"/>
+    <path d="M935 90V240M1070 165V315M1205 90V240"/>
+  </g>
+  <path d="M1018 167L1070 138L1122 167L1070 196Z" fill="#E4B15A"/>
+  <circle cx="1070" cy="167" r="11" fill="#101D26"/>
+  <text x="70" y="78" fill="#E4B15A" font-family="monospace" font-size="14" letter-spacing="3">BINARY ANALYSIS / INNER INSIGHT</text>
+  <text x="66" y="170" fill="#F4F1E8" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="72" letter-spacing="-2">Antardrishti</text>
+  <text x="70" y="225" fill="#CBD8DB" font-family="Segoe UI,Arial,sans-serif" font-size="25">Look inside the binary. Understand the logic.</text>
+  <text x="70" y="286" fill="#8CA7AE" font-family="monospace" font-size="17">LOCAL ENGINE   /   CLI + MCP   /   OPEN SOURCE</text>
+  <text x="70" y="382" fill="#8CA7AE" font-family="monospace" font-size="13" letter-spacing="1">PE · ELF · MACH-O · X86 · X64 · ARM64 · .NET IL</text>
+</svg>

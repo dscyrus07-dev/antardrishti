@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "antardrishti"
+version = "0.1.0"
+description = "Local binary analysis, decompilation and triage for humans and AI agents. Compact MCP server; no external decompiler required."
+readme = "README.md"
+keywords = ["reverse-engineering", "binary-analysis", "decompiler", "mcp", "static-analysis", "arm64", "dotnet"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Disassemblers",
+]
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "docs/licenses/musl-COPYRIGHT.txt"]
+dependencies = [
+    "capstone>=5.0,<6",
+    "lief>=0.16",
+]
+
+[project.urls]
+Homepage = "https://github.com/divyanshu-iitian/antardrishti"
+Repository = "https://github.com/divyanshu-iitian/antardrishti"
+Issues = "https://github.com/divyanshu-iitian/antardrishti/issues"
+Documentation = "https://github.com/divyanshu-iitian/antardrishti#readme"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+antardrishti = "antardrishti.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["antardrishti*"]
+
+[tool.setuptools.package-data]
+antardrishti = ["sigdata/*.sig.gz", "sigdata/NOTICE.md", "sigdata/MUSL-COPYRIGHT.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

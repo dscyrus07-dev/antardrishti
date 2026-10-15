@@ -1,0 +1,4 @@
+include LICENSE README.md CONTRIBUTING.md SECURITY.md THIRD_PARTY_NOTICES.md
+recursive-include docs *.md *.svg *.txt
+recursive-include scripts *.py
+recursive-include tests *.py *.c *.cs *.exe *.elf *.macho
