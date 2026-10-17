@@ -19,7 +19,7 @@ from typing import Any, Callable
 
 from . import __version__
 from .binary import LoadError
-from .project import Project, AntardrishtiError, Session
+from .project import AntardrishtiError, Project, Session
 from .search import PatternError
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -54,8 +54,8 @@ FUNC = _s("Function name (main, sub_401000, a renamed name) or address (0x401000
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "triage",
-        "description": "Overview of a binary: format, architecture, hashes, sections+entropy, compiler/language, packing indicators, hardening (ASLR/DEP/CFG/canary/RELRO...), feature areas from imports, known algorithms (CRC/SHA/AES...), interesting strings, most complex functions. Start here.",
-        "inputSchema": {"type": "object", "properties": {"target": TARGET, "arch": _s("Only for raw code: x86, x64, arm, arm64, mips, ppc, riscv64"), "base": _s("Only for raw code: load address, e.g. 0x1000")}, "required": ["target"]},
+        "description": "Start here. Evidence-led investigation guide plus format, hashes, sections, hardening, imports, algorithms and strings. Use brief=true for only the overview, findings, caveats and suggested next steps.",
+        "inputSchema": {"type": "object", "properties": {"target": TARGET, "brief": _b("Return a compact investigation brief (default false)"), "arch": _s("Only for raw code: x86, x64, arm, arm64, mips, ppc, riscv64"), "base": _s("Only for raw code: load address, e.g. 0x1000")}, "required": ["target"]},
     },
     {
         "name": "list_functions",
@@ -144,6 +144,8 @@ class Server:
         return self.project.get(target)
 
     def t_triage(self, a: dict[str, Any]) -> Any:
+        if a.get("brief"):
+            return self._session(a).brief()
         t = self._session(a).triage()
         t["algorithms"] = [{k: v for k, v in x.items() if k != "evidence"} for x in t["algorithms"]]
         t.pop("largest_functions", None)

@@ -54,6 +54,7 @@ Then install and try the included fixtures. You do not need a compiler to run th
 ```bash
 python -m pip install -e .
 antardrishti --version
+antardrishti brief tests/fixtures/sample32.exe
 antardrishti info tests/fixtures/sample32.exe
 antardrishti decompile tests/fixtures/sample32.exe _crc32_compute
 antardrishti report tests/fixtures/sample32.exe -o analysis.html
@@ -62,6 +63,18 @@ antardrishti report tests/fixtures/sample32.exe -o analysis.html
 If activation is unavailable, use `.venv/Scripts/python.exe` on Windows or `.venv/bin/python` on Unix with `-m pip` and `-m antardrishti`.
 
 ### A small investigation
+
+**Not sure where to start?** Run `antardrishti brief FILE`. It explains what stands
+out, separates static indicators from observed behavior, and suggests commands
+that point to discovered functions. It prioritizes application entry points,
+referenced strings and algorithm indicators before falling back to complex code.
+No model, API key or network access is needed.
+
+The same investigation guide appears in HTML reports and MCP triage. Reports
+link suggested functions directly to included code, show decompiler warnings,
+support native and .NET methods, and make export limits explicit. Search by
+name, address or text; press Escape to clear a filter. Reports remain standalone
+and work offline.
 
 ```bash
 # Hashes, entropy, imports, hardening checks and algorithm indicators.
@@ -138,6 +151,12 @@ On Windows, use an absolute executable path such as `C:/tools/antardrishti/.venv
 
 Each tool accepts the target path directly. Results are paginated and capped at 24,000 characters by default (`ANTARDRISHTI_MCP_MAX_CHARS`). Input schemas avoid `$ref`, `const`, `oneOf` and `anyOf`; tests enforce catalog constraints. Verify client interoperability in your environment.
 
+For a shorter first response, call `triage` with `brief: true`. This returns the
+overview, evidence-led findings, suggested next steps and caveats without the
+full section/string tables. Omit it for the detailed report; the catalog stays
+at 12 tools. Suggested steps use CLI command names and references; agents can
+map `fn` to `get_function` and `funcs` to `list_functions`.
+
 Try asking your agent:
 
 > Analyze `/absolute/path/to/sample32.exe`. Start with triage, trace the string `crc=`, inspect matching functions, and explain the logic with addresses and uncertainty. Save useful names and comments.
@@ -146,6 +165,7 @@ Try asking your agent:
 
 | Command | Purpose |
 | --- | --- |
+| `brief FILE` | Guided starting point: findings, caveats and next commands |
 | `info FILE` / `triage FILE` | Overview or detailed static triage |
 | `funcs FILE [-q NAME] [--sort complexity]` | Find and rank functions |
 | `fn FILE REF [--asm\|--pseudo\|--cfg\|--all]` | Inspect a function |

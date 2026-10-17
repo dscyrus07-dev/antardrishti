@@ -315,6 +315,8 @@ class Session:
         }
 
     def triage(self) -> dict[str, Any]:
+        from .guide import investigation_guide
+
         b, a = self.binary, self.analysis
         namer = lambda va: (a.function_at(va).name if a.function_at(va) else None)  # noqa: E731
         cats = Counter(c for s in self.strings for c in s.categories)
@@ -322,7 +324,7 @@ class Session:
         info = {k: v for k, v in b.info.items() if k not in ("rich_header", "libraries", "dll_characteristics")}
         top_size = sorted(a.functions.values(), key=lambda f: -f.size)[:10]
         top_cc = sorted(a.functions.values(), key=lambda f: -f.cyclomatic)[:10]
-        return {
+        result = {
             "overview": self.overview(),
             "hashes": {**b.hashes, **({"imphash": b.info["imphash"]} if b.info.get("imphash") else {})},
             "sections": [{"name": s.name, "va": hx(s.va), "size": max(s.vsize, s.raw_size), "perms": s.perms, "entropy": s.entropy} for s in b.sections],
@@ -338,6 +340,12 @@ class Session:
             "analysis": a.stats,
             **({"dotnet": self._dotnet_triage()} if self.managed else {}),
         }
+        # Put the compact guide first so bounded agent responses retain it.
+        return {"guide": investigation_guide(result), **result}
+
+    def brief(self) -> dict[str, Any]:
+        t = self.triage()
+        return {"overview": t["overview"], **t["guide"]}
 
     def _dotnet_triage(self) -> dict[str, Any]:
         asm = self.managed.asm

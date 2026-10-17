@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shlex
 import sys
 from pathlib import Path
 from typing import Any, Callable
 
 from . import __version__
 from .binary import LoadError
-from .project import Project, AntardrishtiError, Session
+from .project import AntardrishtiError, Project, Session
 from .search import PatternError
 
 
@@ -49,6 +51,27 @@ def _page_note(page: dict[str, Any]) -> str:
 
 
 # --------------------------------------------------------------------- renderers
+def _fmt_brief(b: dict[str, Any], args: argparse.Namespace) -> str:
+    lines = [f"{Path(b['overview']['path']).name} | Investigation brief", b["summary"], "", "WHAT STANDS OUT"]
+    for f in b["findings"]:
+        lines += [f"  {f['title']}: {f['evidence']}", f"    {f['basis']}"]
+    if not b["findings"]:
+        lines.append("  No categorized import or algorithm indicators found. This is not a safety verdict.")
+    lines += ["", "WHERE TO START"]
+    quote = (lambda v: "'" + v.replace("'", "''") + "'") if os.name == "nt" else shlex.quote
+    for i, step in enumerate(b["next_steps"], 1):
+        argv = ["antardrishti", step["command"], b["overview"]["path"]]
+        if step["ref"] is not None:
+            argv.append(str(step["ref"]))
+        for flag, value in (("--arch", args.arch), ("--base", args.base), ("--slice", args.slice_arch)):
+            if value is not None:
+                argv.extend([flag, str(value)])
+        lines += [f"  {i}. {step['title']}", f"     {step['reason']}",
+                  "     " + " ".join(argv[:2]) + " " + " ".join(quote(v) for v in argv[2:])]
+    lines += ["", "KEEP IN MIND", *("  " + c for c in b["caveats"])]
+    return "\n".join(lines)
+
+
 def _fmt_overview(o: dict[str, Any]) -> str:
     lines = [
         f"{Path(o['path']).name}  [{o['id']}]",
@@ -137,6 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
         return sp
 
     target(sub.add_parser("info", help="one-screen overview"))
+    target(sub.add_parser("brief", help="start here: evidence-led summary and suggested next commands"))
     target(sub.add_parser("triage", help="full triage report: hashes, sections, toolchain, hardening, features, algorithms"))
 
     sp = target(sub.add_parser("funcs", help="list functions"))
@@ -298,6 +322,8 @@ def _dispatch(s: Session, args: argparse.Namespace) -> int:
     c = args.cmd
     if c == "info":
         _out(s.overview(), j, _fmt_overview)
+    elif c == "brief":
+        _out(s.brief(), j, lambda b: _fmt_brief(b, args))
     elif c == "triage":
         _out(s.triage(), j, _fmt_triage)
     elif c == "funcs":
