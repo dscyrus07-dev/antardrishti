@@ -1,0 +1,19 @@
+flowchart TD
+    subgraph Input
+        F[PE / ELF / Mach-O / raw / .NET file]
+    end
+    F --> L[binary.py<br/>unified Binary model]
+    L --> A[analysis.py<br/>function discovery, CFGs, xrefs]
+    SIG[signature packs<br/>sigdata/*.sig.gz] -.-> A
+    A --> S[Session<br/>project.py query API]
+    DB[(SQLite<br/>cache + annotations)] <--> S
+    A --> D[decompiler/<br/>lift → dataflow → structure → types → emit]
+    S --> Q{queries}
+    Q --> Q1[triage / overview / brief]
+    Q --> Q2[funcs / strings / imports / xrefs]
+    Q --> Q3[search / read / trace / callgraph / diff]
+    D --> Q4[function_info: pseudo / asm / cfg]
+    S --> CLI[cli.py<br/>20+ commands]
+    S --> MCP[mcp_server.py<br/>12 tools, stdio JSON-RPC]
+    S --> REP[report.py<br/>standalone HTML]
+    MCP -.-> AG[AI agents<br/>Claude · Cursor · Codex]

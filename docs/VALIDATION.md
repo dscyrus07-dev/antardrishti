@@ -1,6 +1,6 @@
 # Publication validation
 
-Captured on **16 October 2026** on Windows with Python **3.11.9**, Capstone **5.0.9**, LIEF **1.0.0** and pytest **9.1.1**. These are local checks; cross-platform results are available in [GitHub Actions](https://github.com/divyanshu-iitian/antardrishti/actions).
+Captured on **16 October 2026** on Windows with Python **3.11.9**, Capstone **5.0.9**, LIEF **1.0.0** and pytest **9.1.1**. These are local checks; cross-platform results are available in [GitHub Actions](https://github.com/dscyrus07-dev/antardrishti/actions).
 
 ## Regression suite
 

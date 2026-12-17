@@ -87,7 +87,10 @@ def search(binary: Binary, analysis: Analysis | None, pattern: str, kind: str = 
     if kind == "insn":
         if analysis is None:
             raise PatternError("instruction search needs analysis")
-        rx = re.compile(pattern, re.IGNORECASE)
+        try:
+            rx = re.compile(pattern, re.IGNORECASE)
+        except re.error as e:
+            raise PatternError(f"invalid regex: {e}") from e
         for f in sorted(analysis.functions.values(), key=lambda x: x.start):
             for insn in analysis.instructions(f):
                 if rx.search(insn.text):

@@ -7,6 +7,7 @@ import pytest
 from antardrishti.cli import main as cli_main
 from antardrishti.mcp_server import TOOLS, Server
 from antardrishti.project import Project, AntardrishtiError
+from antardrishti.search import PatternError
 
 from .conftest import FIXTURES
 
@@ -106,6 +107,30 @@ def test_mcp_protocol_and_tools(project):
     assert missing["isError"] is True
     unknown = srv.handle({"jsonrpc": "2.0", "id": 9, "method": "bogus"})
     assert unknown["error"]["code"] == -32601
+
+
+def test_invalid_regex_is_a_clean_error(project):
+    s = project.open(FIXTURES / "sample32.exe")
+    with pytest.raises(AntardrishtiError, match="invalid regex"):
+        s.functions(query="(")
+    with pytest.raises(AntardrishtiError, match="invalid regex"):
+        s.strings_query(query="(")
+    with pytest.raises(PatternError, match="invalid regex"):
+        s.search("(", "insn")
+    srv = Server(project)
+    bad = srv.call_tool("list_functions", {"target": str(FIXTURES / "sample32.exe"), "query": "("})
+    assert bad["isError"] is True and "invalid regex" in bad["content"][0]["text"]
+
+
+def test_sessions_respect_analysis_options(project):
+    s1 = project.open(FIXTURES / "sample32.exe")
+    assert project.open(FIXTURES / "sample32.exe") is s1
+    s2 = project.open(FIXTURES / "sample32.exe", gap_scan=False)
+    assert s2 is not s1
+    s3 = project.open(FIXTURES / "sample32.exe", use_cache=False)
+    assert s3 is not s1
+    assert s3.analysis.stats.get("from_cache") is not True
+    assert project.open(FIXTURES / "sample32.exe") is s3
 
 
 def test_mcp_results_are_capped(project, monkeypatch):

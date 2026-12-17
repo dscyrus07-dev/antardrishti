@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant U as User / Agent
+    participant P as Project
+    participant B as Binary.load
+    participant C as SQLite cache
+    participant A as analyze()
+    participant S as Session
+
+    U->>P: open(path, arch, base, slice, gap_scan, sigs)
+    P->>B: parse + project to unified model
+    B-->>P: Binary (sha256, sections, imports, hints)
+    P->>P: options = json({arch, base, slice, gap_scan, sigs})
+    Note over P: session key = sha256:options<br/>different options ⇒ different session
+    alt session already in memory
+        P-->>U: cached Session
+    else analysis blob cached
+        P->>C: SELECT analyses WHERE sha256+engine+options
+        C-->>P: zlib JSON
+        P-->>U: Session (from_cache=true)
+    else fresh
+        P->>A: analyze(binary, gap_scan, signatures)
+        A-->>P: Analysis (functions, CFGs, xrefs)
+        P->>C: INSERT analyses (compressed JSON)
+        P-->>U: Session
+    end
+    U->>S: triage / brief / funcs / decompile ...
+    S->>S: _facts() once: toolchain + apis + algorithms + hardening
+    S-->>U: bounded JSON (paginated, capped)

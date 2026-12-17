@@ -8,7 +8,7 @@ It reads PE/ELF/Mach-O and .NET IL, traces strings/APIs, saves annotations, comp
 
 It is early alpha. I'm looking for small compiler-generated cases that break control-flow or type recovery. Fixture sources and tests are included.
 
-Try the sample: https://github.com/divyanshu-iitian/antardrishti
+Try the sample: https://github.com/dscyrus07-dev/antardrishti
 
 ## Demo to record
 

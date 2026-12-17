@@ -42,6 +42,16 @@ def _page(items: list[Any], offset: int, limit: int) -> dict[str, Any]:
     return {"total": len(items), "offset": offset, "items": chunk, "next_offset": nxt if nxt < len(items) else None}
 
 
+def _query_regex(query: str) -> re.Pattern[str] | None:
+    """Compile a filter query as a regex only when it uses pattern syntax."""
+    if not any(c in query for c in "^$*+?[]()|\\"):
+        return None
+    try:
+        return re.compile(query, re.I)
+    except re.error as e:
+        raise AntardrishtiError(f"invalid regex {query!r}: {e}") from e
+
+
 class Project:
     """A local store of analyzed binaries and their annotations."""
 
@@ -69,12 +79,17 @@ class Project:
             pass
         binary = Binary.load(p, arch=arch, base=base, slice_arch=slice_arch)
         key = binary.sha256
-        cached = self.sessions.get(key)
-        if cached is not None and cached.binary.path == binary.path:
-            return cached
         packs = signatures.load_packs(binary.arch, self.sig_dirs) if use_signatures else []
         fingerprint = sorted(f"{p.name}:{len(p.sigs)}" for p in packs)
         options = json.dumps({"arch": arch, "base": base, "slice": slice_arch, "gap_scan": gap_scan, "sigs": fingerprint}, sort_keys=True)
+        # Sessions are keyed by content AND analysis options: opening the same
+        # file with different arch/base/slice/signature choices must not return
+        # an analysis computed under different settings.
+        session_key = f"{key}:{options}"
+        if use_cache:
+            cached = self.sessions.get(session_key)
+            if cached is not None and cached.binary.path == binary.path:
+                return cached
         analysis = None
         if use_cache:
             row = self._query("SELECT data FROM analyses WHERE sha256=? AND engine=? AND options=?", (key, ENGINE_VERSION, options))
@@ -90,7 +105,7 @@ class Project:
             self._exec("INSERT OR REPLACE INTO analyses VALUES (?,?,?,?,?)", (key, ENGINE_VERSION, options, time.time(), blob))
         self._exec("INSERT OR REPLACE INTO binaries VALUES (?,?,?,?,?,?)", (key, binary.path, len(binary.data), binary.format, binary.arch, time.time()))
         session = Session(self, binary, analysis)
-        self.sessions[key] = session
+        self.sessions[session_key] = session
         return session
 
     def get(self, ref: str) -> "Session":
@@ -283,14 +298,21 @@ class Session:
     def _string_at(self, va: int) -> str | None:
         return self.strings_by_va.get(va)
 
+    def _facts(self, namer: Any = None) -> dict[str, Any]:
+        """The four expensive whole-image scans, shared by overview and triage."""
+        b = self.binary
+        return {
+            "toolchain": toolchain.identify(b),
+            "areas": apis.categorize(b)["areas"],
+            "algorithms": algorithms.identify(b, namer),
+            "hardening": hardening.check(b),
+        }
+
     # ================================================================ queries
-    def overview(self) -> dict[str, Any]:
+    def overview(self, facts: dict[str, Any] | None = None) -> dict[str, Any]:
         b, a = self.binary, self.analysis
+        facts = facts or self._facts()
         main = next((f for f in a.functions.values() if f.name in ("main", "_main", "wmain", "WinMain", "wWinMain")), None)
-        tc = toolchain.identify(b)
-        areas = apis.categorize(b)["areas"]
-        algs = algorithms.identify(b)
-        hard = hardening.check(b)
         return {
             "id": self.id,
             "path": b.path,
@@ -302,14 +324,14 @@ class Session:
             "sha256": b.sha256,
             "entry": hx(b.entry),
             "main": hx(main.start) if main else None,
-            "toolchain": tc["summary"],
+            "toolchain": facts["toolchain"]["summary"],
             "functions": len(a.functions),
             "imports": len(b.imports),
             "exports": len(b.exports),
             "strings": len(self.strings),
-            "hardening": hard.get("score"),
-            "feature_areas": {x["area"]: x["count"] for x in areas[:8]},
-            "algorithms": [x["algorithm"] for x in algs if x["confidence"] != "low"],
+            "hardening": facts["hardening"].get("score"),
+            "feature_areas": {x["area"]: x["count"] for x in facts["areas"][:8]},
+            "algorithms": [x["algorithm"] for x in facts["algorithms"] if x["confidence"] != "low"],
             "analysis": {k: v for k, v in a.stats.items() if k in ("seconds", "from_cache", "truncated")},
             **({"dotnet": self.managed.asm.summary(), "functions": len(self.managed.methods), "main": self.managed.asm.summary()["entry_point"]} if self.managed else {}),
         }
@@ -324,15 +346,17 @@ class Session:
         info = {k: v for k, v in b.info.items() if k not in ("rich_header", "libraries", "dll_characteristics")}
         top_size = sorted(a.functions.values(), key=lambda f: -f.size)[:10]
         top_cc = sorted(a.functions.values(), key=lambda f: -f.cyclomatic)[:10]
+        # Compute the expensive scans once; overview() embeds the same facts.
+        facts = self._facts(namer)
         result = {
-            "overview": self.overview(),
+            "overview": self.overview(facts),
             "hashes": {**b.hashes, **({"imphash": b.info["imphash"]} if b.info.get("imphash") else {})},
             "sections": [{"name": s.name, "va": hx(s.va), "size": max(s.vsize, s.raw_size), "perms": s.perms, "entropy": s.entropy} for s in b.sections],
             "format_details": info,
-            "toolchain": toolchain.identify(b)["findings"],
-            "hardening": hardening.check(b),
-            "feature_areas": [{**x, "apis": x["apis"][:12]} for x in apis.categorize(b)["areas"]],
-            "algorithms": algorithms.identify(b, namer),
+            "toolchain": facts["toolchain"]["findings"],
+            "hardening": facts["hardening"],
+            "feature_areas": [{**x, "apis": x["apis"][:12]} for x in facts["areas"]],
+            "algorithms": facts["algorithms"],
             "string_categories": dict(cats.most_common()),
             "interesting_strings": [self._string_row(s) for s in interesting[:40]],
             "largest_functions": [self._function_row(f) for f in top_size],
@@ -389,7 +413,7 @@ class Session:
             return _page(rows, offset, limit)
         fs = list(self.analysis.functions.values())
         if query:
-            rx = re.compile(query, re.I) if any(c in query for c in "^$*+?[]()|\\") else None
+            rx = _query_regex(query)
             fs = [f for f in fs if (rx.search(f.name) if rx else query.lower() in f.name.lower())]
         if not include_thunks:
             fs = [f for f in fs if not f.is_thunk]
@@ -582,7 +606,7 @@ class Session:
             return _page(rows, offset, limit)
         items = self.strings
         if query:
-            rx = re.compile(query, re.I) if any(c in query for c in "^$*+?[]()|\\") else None
+            rx = _query_regex(query)
             items = [s for s in items if (rx.search(s.value) if rx else query.lower() in s.value.lower())]
         if category:
             items = [s for s in items if category in s.categories]

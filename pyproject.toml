@@ -23,11 +23,18 @@ dependencies = [
     "lief>=0.16",
 ]
 
+authors = [
+    {name = "Divyanshu", email = "divyanshu-iitian@users.noreply.github.com"},
+]
+maintainers = [
+    {name = "Cyrus", email = "221301863+dscyrus07-dev@users.noreply.github.com"},
+]
+
 [project.urls]
-Homepage = "https://github.com/divyanshu-iitian/antardrishti"
-Repository = "https://github.com/divyanshu-iitian/antardrishti"
-Issues = "https://github.com/divyanshu-iitian/antardrishti/issues"
-Documentation = "https://github.com/divyanshu-iitian/antardrishti#readme"
+Homepage = "https://github.com/dscyrus07-dev/antardrishti"
+Repository = "https://github.com/dscyrus07-dev/antardrishti"
+Issues = "https://github.com/dscyrus07-dev/antardrishti/issues"
+Documentation = "https://github.com/dscyrus07-dev/antardrishti#readme"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

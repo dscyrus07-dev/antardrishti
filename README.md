@@ -8,7 +8,7 @@
 
 PE · ELF · Mach-O · x86 · x64 · ARM64 · .NET IL
 
-[![CI](https://github.com/divyanshu-iitian/antardrishti/actions/workflows/ci.yml/badge.svg)](https://github.com/divyanshu-iitian/antardrishti/actions/workflows/ci.yml)
+[![CI](https://github.com/dscyrus07-dev/antardrishti/actions/workflows/ci.yml/badge.svg)](https://github.com/dscyrus07-dev/antardrishti/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D4A64A?style=flat-square)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-12_tools-167D7F?style=flat-square)](#connect-your-ai-agent)
@@ -23,6 +23,8 @@ Antardrishti brings its own analysis and decompilation pipeline. **No IDA, Ghidr
 
 > **Early alpha · v0.1.0.** Pseudocode and inferred types are analysis aids. Check disassembly and warnings before relying on a conclusion. See [limitations](#limitations).
 
+> **Maintained derivative.** Originally created by [Divyanshu](https://github.com/divyanshu-iitian) at [divyanshu-iitian/antardrishti](https://github.com/divyanshu-iitian/antardrishti) under the MIT license. This repository is maintained by [Cyrus](https://github.com/dscyrus07-dev) with additional fixes and documentation — see [CHANGELOG](CHANGELOG.md) and the [technical audit](docs/technical-audit.md).
+
 ## Why the name?
 
 **Antardrishti (अन्तर्दृष्टि)** is a Sanskrit-derived word used in Hindi for *inner insight*: looking beneath the surface to understand what is happening within. That is the job of a reverse engineering tool. Pronounced roughly **an-tar-drish-ti**.
@@ -32,7 +34,7 @@ Antardrishti brings its own analysis and decompilation pipeline. **No IDA, Ghidr
 Requires **Python 3.10+**. Install from this repository; a PyPI release is not currently provided.
 
 ```bash
-git clone https://github.com/divyanshu-iitian/antardrishti.git
+git clone https://github.com/dscyrus07-dev/antardrishti.git
 cd antardrishti
 python -m venv .venv
 ```
@@ -252,3 +254,5 @@ If this helps your work, star the repository and share a reproducible investigat
 ## License
 
 [MIT](LICENSE). Built with Capstone and LIEF. Bundled musl-derived signatures retain upstream attribution. Use the tool for software you own or are authorized to examine.
+
+Originally built by [Divyanshu](https://github.com/divyanshu-iitian); maintained and extended by [Cyrus](https://github.com/dscyrus07-dev).
